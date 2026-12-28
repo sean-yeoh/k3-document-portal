@@ -7,7 +7,7 @@ A user can belong to several organisations, with one role in each. The role in t
 
 ## Access and data
 
-- The server reads the role from the database on each request. Never trust a role or a user ID from the browser.
+- The server reads the role from the database on each request. Never trust a role or a user ID from the browser. The one exception is `server/demo-sign-in.ts`, which lets a reviewer choose a demo user.
 - The organisation is in the URL, and every document query includes its ID. A document of another organisation gets a 404, even when the user belongs to both.
 - Confirm an upload only after the file and its record are saved.
 - Do not use synchronous file calls in request handlers. They block every other user.
