@@ -23,6 +23,10 @@ Choose a user in the banner at the top of the page. It stands in for real sign-i
 | User B | no access      | Uploader       |
 | User C | Uploader       | Viewer         |
 
+## Data
+
+The records are in `data/app.db` and the files are in `data/files/`. To start again with only the demo data, stop the app and delete the `data` folder.
+
 ## Develop
 
 - `pnpm dev`: the server and the page, with live reload, at http://localhost:5173

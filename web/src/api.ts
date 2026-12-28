@@ -35,3 +35,21 @@ export async function fetchMe(): Promise<User | null> {
   if (!response.ok) throw new Error(`The server answered ${response.status}`);
   return response.json();
 }
+
+export interface ClientDocument {
+  id: string;
+  name: string;
+  size: number;
+  uploadedAt: string;
+  uploadedBy: string;
+}
+
+const documentsPath = (organisationId: string) =>
+  `/api/orgs/${encodeURIComponent(organisationId)}/documents`;
+
+export async function fetchDocuments(organisationId: string): Promise<ClientDocument[]> {
+  return (await request(documentsPath(organisationId))).json();
+}
+
+export const fileUrl = (organisationId: string, documentId: string) =>
+  `${documentsPath(organisationId)}/${encodeURIComponent(documentId)}/file`;

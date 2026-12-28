@@ -1,13 +1,18 @@
-import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import fastifyStatic from "@fastify/static";
 import { buildApp } from "./app.ts";
 import { openDatabase } from "./database.ts";
+import { openFileStore } from "./files.ts";
+import { addSampleDocument } from "./sample-document.ts";
 
 const pathOf = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-mkdirSync(pathOf("../data"), { recursive: true });
-const app = buildApp(openDatabase(pathOf("../data/app.db")), { logger: true });
+// The file store creates the data folder, so it comes before the database.
+const files = openFileStore(pathOf("../data/files"));
+const db = openDatabase(pathOf("../data/app.db"));
+await addSampleDocument(db, files);
+
+const app = buildApp(db, files, { logger: true });
 
 app.register(fastifyStatic, { root: pathOf("../web/dist") });
 
