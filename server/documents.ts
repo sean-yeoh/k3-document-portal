@@ -5,7 +5,7 @@ import type { FastifyInstance } from "fastify";
 import { currentUser } from "./demo-sign-in.ts";
 import type { FileStore } from "./files.ts";
 import { roleIn, type Role } from "./memberships.ts";
-import { addDocument, MAX_BYTES, tooLarge } from "./uploads.ts";
+import { addDocument } from "./uploads.ts";
 
 interface Access {
   userId: string;
@@ -100,7 +100,6 @@ export function addDocumentRoutes(app: FastifyInstance, db: DatabaseSync, files:
           if (role !== "uploader") {
             return reply.code(403).send({ error: "Your role cannot upload to this organisation." });
           }
-          if (Number(request.headers["content-length"]) > MAX_BYTES) throw tooLarge();
 
           const document = {
             id: randomUUID(),
@@ -110,7 +109,8 @@ export function addDocumentRoutes(app: FastifyInstance, db: DatabaseSync, files:
           };
           // A destroyed request closes the connection before the user gets the reason.
           const content = request.body?.iterator({ destroyOnReturn: false }) ?? [];
-          await addDocument(db, files, document, content);
+          const announcedSize = Number(request.headers["content-length"]);
+          await addDocument(db, files, document, content, announcedSize);
           return reply.code(201).send({ id: document.id });
         },
       );

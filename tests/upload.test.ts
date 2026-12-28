@@ -80,6 +80,7 @@ test.each([
   ["a CSV with binary content", "a.csv", Buffer.from("a,b\0"), 415],
   ["an empty file", "a.csv", Buffer.alloc(0), 400],
   ["a file above 10 MB", "a.pdf", pdfOf(MAX_BYTES + 1), 413],
+  ["a type that is not allowed, also above 10 MB", "a.zip", pdfOf(MAX_BYTES + 1), 415],
   ["a name above 255 characters", `${"a".repeat(252)}.pdf`, PDF, 400],
 ])("%s is refused, and nothing is kept", async (_case, name, content, status) => {
   const { upload, saved } = await startTestApp();

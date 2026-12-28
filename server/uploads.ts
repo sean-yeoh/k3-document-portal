@@ -13,7 +13,7 @@ export class RejectedUpload extends Error {
   }
 }
 
-export const tooLarge = () => new RejectedUpload(413, "The file is larger than 10 MB.");
+const tooLarge = () => new RejectedUpload(413, "The file is larger than 10 MB.");
 
 export interface NewDocument {
   id: string;
@@ -32,11 +32,14 @@ export async function addDocument(
   files: FileStore,
   document: NewDocument,
   content: Content,
+  announcedSize = 0,
 ): Promise<void> {
   const fileType = fileTypeOf(document.name);
   if (!fileType) {
     throw new RejectedUpload(415, "Choose a PDF, DOCX, XLSX, CSV, JPEG or PNG file.");
   }
+  // The type comes first. A user who makes a ZIP smaller would only fail again.
+  if (announcedSize > MAX_BYTES) throw tooLarge();
 
   const check = new ContentCheck(fileType);
   let size = 0;
