@@ -36,7 +36,10 @@ export async function addDocument(
 ): Promise<void> {
   const fileType = fileTypeOf(document.name);
   if (!fileType) {
-    throw new RejectedUpload(415, "Choose a PDF, DOCX, XLSX, CSV, JPEG or PNG file.");
+    throw new RejectedUpload(
+      415,
+      "This file type is not allowed. Use PDF, DOCX, XLSX, CSV, JPEG or PNG.",
+    );
   }
   // The type comes first. A user who makes a ZIP smaller would only fail again.
   if (announcedSize > MAX_BYTES) throw tooLarge();
@@ -55,9 +58,8 @@ export async function addDocument(
   try {
     await files.save(document.id, checked());
     if (size === 0) throw new RejectedUpload(400, "The file is empty.");
-    if (!check.passes()) {
-      throw new RejectedUpload(415, "The content of the file does not match its type.");
-    }
+    const problem = check.problem();
+    if (problem) throw new RejectedUpload(415, problem);
     db.prepare(
       `INSERT INTO documents (id, organisation_id, name, type, size, uploaded_by, uploaded_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,

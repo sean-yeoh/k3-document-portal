@@ -72,25 +72,40 @@ test.each([
 });
 
 test.each([
-  ["a type that is not allowed", "a.html", Buffer.from("<script></script>"), 415],
-  ["no type", "invoice", PDF, 415],
-  ["a program with the name of a PDF", "a.pdf", Buffer.from("MZ\x90\0"), 415],
-  ["a spreadsheet with the name of a letter", "a.docx", zip("xl/workbook.xml"), 415],
-  ["a letter with macros", "a.docx", zip("word/document.xml", "word/vbaProject.bin"), 415],
-  ["a CSV with binary content", "a.csv", Buffer.from("a,b\0"), 415],
-  ["an empty file", "a.csv", Buffer.alloc(0), 400],
-  ["a file above 10 MB", "a.pdf", pdfOf(MAX_BYTES + 1), 413],
-  ["a type that is not allowed, also above 10 MB", "a.zip", pdfOf(MAX_BYTES + 1), 415],
-  ["a name above 255 characters", `${"a".repeat(252)}.pdf`, PDF, 400],
-])("%s is refused, and nothing is kept", async (_case, name, content, status) => {
-  const { upload, saved } = await startTestApp();
+  ["a type that is not allowed", "a.html", Buffer.from("<script></script>"), 415, "not allowed"],
+  ["no type", "invoice", PDF, 415, "not allowed"],
+  ["a program with the name of a PDF", "a.pdf", Buffer.from("MZ\x90\0"), 415, "does not match"],
+  [
+    "a spreadsheet with the name of a letter",
+    "a.docx",
+    zip("xl/workbook.xml"),
+    415,
+    "does not match",
+  ],
+  [
+    "a letter with macros",
+    "a.docx",
+    zip("word/document.xml", "word/vbaProject.bin"),
+    415,
+    "macros",
+  ],
+  ["a CSV with binary content", "a.csv", Buffer.from("a,b\0"), 415, "does not match"],
+  ["an empty file", "a.csv", Buffer.alloc(0), 400, "empty"],
+  ["a file above 10 MB", "a.pdf", pdfOf(MAX_BYTES + 1), 413, "larger than 10 MB"],
+  ["a wrong type that is also above 10 MB", "a.zip", pdfOf(MAX_BYTES + 1), 415, "not allowed"],
+  ["a name above 255 characters", `${"a".repeat(252)}.pdf`, PDF, 400, "255"],
+])(
+  "%s is refused with the reason, and nothing is kept",
+  async (_case, name, content, status, reason) => {
+    const { upload, saved } = await startTestApp();
 
-  const response = await upload("user-c", "org-a", name, content);
+    const response = await upload("user-c", "org-a", name, content);
 
-  expect(response.statusCode).toBe(status);
-  expect(response.json().error).toEqual(expect.any(String));
-  expect(saved()).toEqual(ONLY_SAMPLE);
-});
+    expect(response.statusCode).toBe(status);
+    expect(response.json().error).toContain(reason);
+    expect(saved()).toEqual(ONLY_SAMPLE);
+  },
+);
 
 test("a file of exactly 10 MB is accepted", async () => {
   const { upload } = await startTestApp();

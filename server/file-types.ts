@@ -61,11 +61,16 @@ export class ContentCheck {
     this.#end = Buffer.from(text.subarray(-Math.max(MACROS.length, contains?.length ?? 0)));
   }
 
-  passes(): boolean {
+  /** The reason to refuse the content, or undefined when it is fine. */
+  problem(): string | undefined {
     const { startsWith, contains } = this.#fileType;
     // CSV has no signature. A zero byte shows that the content is not plain text.
-    if (!startsWith) return !this.#hasZeroByte;
-    if (!this.#start.subarray(0, startsWith.length).equals(startsWith)) return false;
-    return !contains || (this.#hasPart && !this.#hasMacros);
+    const matches = startsWith
+      ? this.#start.subarray(0, startsWith.length).equals(startsWith)
+      : !this.#hasZeroByte;
+    if (!matches || (contains && !this.#hasPart)) {
+      return "The content of the file does not match its type.";
+    }
+    return contains && this.#hasMacros ? "A file with macros is not allowed." : undefined;
   }
 }
