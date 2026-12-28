@@ -43,3 +43,7 @@ The records are in `data/app.db` and the files are in `data/files/`. To start ag
 
 - `pnpm dev`: the server and the page, with live reload, at http://localhost:5173
 - `pnpm check`: format, lint, types, and tests
+
+## Decisions
+
+[docs/decisions.md](docs/decisions.md) gives the main trade-off, what was left out and why, and the mistakes that were caught.
