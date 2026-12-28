@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { fetchMe, type User } from "./api.ts";
 import { DemoBanner } from "./demo-banner.tsx";
+import { DocumentList } from "./document-list.tsx";
 import { Navbar } from "./navbar.tsx";
 
 const ROLE_TEXT = {
@@ -22,6 +23,7 @@ function Workspace({ user }: { user: User }) {
         <main className="mx-auto max-w-3xl p-8">
           <h1 className="text-2xl font-semibold">{organisation.name}</h1>
           <p className="mt-2 text-gray-600">{ROLE_TEXT[organisation.role]}</p>
+          <DocumentList userId={user.id} organisationId={organisation.id} />
         </main>
       </div>
     </>
