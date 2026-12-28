@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
-import { addDocument } from "./documents.ts";
 import type { FileStore } from "./files.ts";
+import { addDocument } from "./uploads.ts";
 
 const ID = "5a3b1c52-0d5e-4c0b-9f43-2f1f3c8f0b01";
 
@@ -19,9 +19,8 @@ export async function addSampleDocument(db: DatabaseSync, files: FileStore): Pro
       id: ID,
       organisationId: "org-b",
       name: "Sample management accounts.csv",
-      type: "text/csv",
       uploadedBy: "user-b",
     },
-    Buffer.from(CONTENT),
+    [Buffer.from(CONTENT)],
   );
 }

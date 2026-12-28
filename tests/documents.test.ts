@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "vitest";
-import { addDocument } from "../server/documents.ts";
+import { addDocument } from "../server/uploads.ts";
 import { startTestApp } from "./test-app.ts";
 
 const SAMPLE = "Sample management accounts.csv";
@@ -11,9 +11,9 @@ const file = (organisationId: string, documentId: unknown) =>
 /** The demo data with one more document, in Organisation A. */
 async function startWithDocumentInA(name = "Invoice.pdf") {
   const testApp = await startTestApp();
-  const content = Buffer.from("made-up invoice");
-  const inA = { id: randomUUID(), organisationId: "org-a", name, type: "application/pdf" };
-  await addDocument(testApp.db, testApp.files, { ...inA, uploadedBy: "user-c" }, content);
+  const content = Buffer.from("%PDF-1.7 made-up invoice");
+  const inA = { id: randomUUID(), organisationId: "org-a", name };
+  await addDocument(testApp.db, testApp.files, { ...inA, uploadedBy: "user-c" }, [content]);
 
   const inB = testApp.db.prepare("SELECT id FROM documents WHERE organisation_id = 'org-b'").get();
   const namesIn = async (organisationId: string, userId: string) => {

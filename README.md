@@ -23,6 +23,18 @@ Choose a user in the banner at the top of the page. It stands in for real sign-i
 | User B | no access      | Uploader       |
 | User C | Uploader       | Viewer         |
 
+The page shows the upload form only to an Uploader. To see that the server also refuses, send an upload to Organisation B as User C, who is a Viewer there. The answer is `403 Forbidden`:
+
+```sh
+curl -i -X POST -H "cookie: demo_user=user-c" -H "content-type: application/octet-stream" --data-binary @README.md "http://localhost:4000/api/orgs/org-b/documents?name=test.pdf"
+```
+
+## Run the tests
+
+- `pnpm test`: all tests
+- `pnpm test upload documents`: the role and organisation rules
+- `pnpm test restart`: uploads a document, kills the server, starts a new one, and compares every byte
+
 ## Data
 
 The records are in `data/app.db` and the files are in `data/files/`. To start again with only the demo data, stop the app and delete the `data` folder.
