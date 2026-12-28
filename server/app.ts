@@ -1,5 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
+import Fastify, {
+  type FastifyError,
+  type FastifyInstance,
+  type FastifyServerOptions,
+} from "fastify";
 import { addDemoSignIn, currentUser } from "./demo-sign-in.ts";
 import { addDocumentRoutes } from "./documents.ts";
 import type { FileStore } from "./files.ts";
@@ -11,6 +15,14 @@ export function buildApp(
   options: FastifyServerOptions = {},
 ): FastifyInstance {
   const app = Fastify(options);
+
+  app.setErrorHandler<FastifyError>((error, request, reply) => {
+    const status = error.statusCode ?? 500;
+    if (status < 500) return reply.code(status).send({ error: error.message });
+    // The message can contain a path or a query, so only the log gets it.
+    request.log.error(error);
+    return reply.code(status).send({ error: "Something went wrong on the server." });
+  });
 
   app.get("/api/health", () => ({ status: "ok" }));
 

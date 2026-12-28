@@ -1,0 +1,74 @@
+import type { DatabaseSync } from "node:sqlite";
+import { ContentCheck, fileTypeOf } from "./file-types.ts";
+import type { Content, FileStore } from "./files.ts";
+
+export const MAX_BYTES = 10 * 1024 * 1024;
+
+export class RejectedUpload extends Error {
+  readonly statusCode: number;
+
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+export const tooLarge = () => new RejectedUpload(413, "The file is larger than 10 MB.");
+
+export interface NewDocument {
+  id: string;
+  organisationId: string;
+  /** The user's own file name. It is only shown and never used as a path. */
+  name: string;
+  uploadedBy: string;
+}
+
+/**
+ * The file is saved first and the record last, so a listed document always has its file. When a
+ * step fails, neither of them stays.
+ */
+export async function addDocument(
+  db: DatabaseSync,
+  files: FileStore,
+  document: NewDocument,
+  content: Content,
+): Promise<void> {
+  const fileType = fileTypeOf(document.name);
+  if (!fileType) {
+    throw new RejectedUpload(415, "Choose a PDF, DOCX, XLSX, CSV, JPEG or PNG file.");
+  }
+
+  const check = new ContentCheck(fileType);
+  let size = 0;
+  async function* checked() {
+    for await (const chunk of content) {
+      size += chunk.length;
+      if (size > MAX_BYTES) throw tooLarge();
+      check.add(chunk);
+      yield chunk;
+    }
+  }
+
+  try {
+    await files.save(document.id, checked());
+    if (size === 0) throw new RejectedUpload(400, "The file is empty.");
+    if (!check.passes()) {
+      throw new RejectedUpload(415, "The content of the file does not match its type.");
+    }
+    db.prepare(
+      `INSERT INTO documents (id, organisation_id, name, type, size, uploaded_by, uploaded_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      document.id,
+      document.organisationId,
+      document.name,
+      fileType.type,
+      size,
+      document.uploadedBy,
+      new Date().toISOString(),
+    );
+  } catch (error) {
+    await files.remove(document.id);
+    throw error;
+  }
+}

@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import fastifyStatic from "@fastify/static";
 import { buildApp } from "./app.ts";
@@ -8,8 +9,9 @@ import { addSampleDocument } from "./sample-document.ts";
 const pathOf = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 // The file store creates the data folder, so it comes before the database.
-const files = openFileStore(pathOf("../data/files"));
-const db = openDatabase(pathOf("../data/app.db"));
+const dataFolder = process.env.DATA_DIR ?? pathOf("../data");
+const files = openFileStore(join(dataFolder, "files"));
+const db = openDatabase(join(dataFolder, "app.db"));
 await addSampleDocument(db, files);
 
 const app = buildApp(db, files, { logger: true });

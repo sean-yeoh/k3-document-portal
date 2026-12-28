@@ -4,6 +4,7 @@ import { fetchMe, type User } from "./api.ts";
 import { DemoBanner } from "./demo-banner.tsx";
 import { DocumentList } from "./document-list.tsx";
 import { Navbar } from "./navbar.tsx";
+import { UploadForm } from "./upload-form.tsx";
 
 const ROLE_TEXT = {
   uploader: "You can view this organisation's documents and upload new ones.",
@@ -23,6 +24,9 @@ function Workspace({ user }: { user: User }) {
         <main className="mx-auto max-w-3xl p-8">
           <h1 className="text-2xl font-semibold">{organisation.name}</h1>
           <p className="mt-2 text-gray-600">{ROLE_TEXT[organisation.role]}</p>
+          {organisation.role === "uploader" && (
+            <UploadForm key={organisation.id} organisationId={organisation.id} />
+          )}
           <DocumentList userId={user.id} organisationId={organisation.id} />
         </main>
       </div>

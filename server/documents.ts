@@ -1,38 +1,15 @@
+import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
+import type { Readable } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import { currentUser } from "./demo-sign-in.ts";
 import type { FileStore } from "./files.ts";
-import { roleIn } from "./memberships.ts";
+import { roleIn, type Role } from "./memberships.ts";
+import { addDocument, MAX_BYTES, tooLarge } from "./uploads.ts";
 
-export interface NewDocument {
-  id: string;
-  organisationId: string;
-  /** The user's own file name. It is only shown and never used as a path. */
-  name: string;
-  type: string;
-  uploadedBy: string;
-}
-
-/** The record is saved last, so a listed document always has its file. */
-export async function addDocument(
-  db: DatabaseSync,
-  files: FileStore,
-  document: NewDocument,
-  content: Buffer,
-): Promise<void> {
-  await files.save(document.id, [content]);
-  db.prepare(
-    `INSERT INTO documents (id, organisation_id, name, type, size, uploaded_by, uploaded_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    document.id,
-    document.organisationId,
-    document.name,
-    document.type,
-    content.length,
-    document.uploadedBy,
-    new Date().toISOString(),
-  );
+interface Access {
+  userId: string;
+  role: Role;
 }
 
 // Percent-encoding keeps quotes and line breaks in a file name out of the header's syntax.
@@ -45,15 +22,19 @@ const asAttachment = (name: string) =>
 export function addDocumentRoutes(app: FastifyInstance, db: DatabaseSync, files: FileStore): void {
   app.register(
     async (routes) => {
+      routes.decorateRequest("access");
+
       // Every route in this block runs this check first, so a new route cannot forget it.
       routes.addHook<{ Params: { organisationId: string } }>(
-        "preHandler",
+        "onRequest",
         async (request, reply) => {
           const user = currentUser(db, request);
           if (!user) return reply.code(401).send({ error: "Sign in first." });
 
           const role = roleIn(db, request.params.organisationId, user.id);
           if (!role) return reply.code(404).send({ error: "Organisation not found." });
+
+          request.setDecorator<Access>("access", { userId: user.id, role });
         },
       );
 
@@ -90,6 +71,47 @@ export function addDocumentRoutes(app: FastifyInstance, db: DatabaseSync, files:
             .header("x-content-type-options", "nosniff")
             .header("cache-control", "no-store")
             .send(file.createReadStream());
+        },
+      );
+
+      // The body is the file itself. It stays a stream, so a large file never fills the memory.
+      routes.removeAllContentTypeParsers();
+      routes.addContentTypeParser("application/octet-stream", (_request, body, done) =>
+        done(null, body),
+      );
+
+      routes.post<{
+        Params: { organisationId: string };
+        Querystring: { name: string };
+        Body: Readable | undefined;
+      }>(
+        "/",
+        {
+          schema: {
+            querystring: {
+              type: "object",
+              required: ["name"],
+              properties: { name: { type: "string", minLength: 1, maxLength: 255 } },
+            },
+          },
+        },
+        async (request, reply) => {
+          const { userId, role } = request.getDecorator<Access>("access");
+          if (role !== "uploader") {
+            return reply.code(403).send({ error: "Your role cannot upload to this organisation." });
+          }
+          if (Number(request.headers["content-length"]) > MAX_BYTES) throw tooLarge();
+
+          const document = {
+            id: randomUUID(),
+            organisationId: request.params.organisationId,
+            name: request.query.name,
+            uploadedBy: userId,
+          };
+          // A destroyed request closes the connection before the user gets the reason.
+          const content = request.body?.iterator({ destroyOnReturn: false }) ?? [];
+          await addDocument(db, files, document, content);
+          return reply.code(201).send({ id: document.id });
         },
       );
     },

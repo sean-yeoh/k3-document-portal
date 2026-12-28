@@ -1,6 +1,7 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Readable } from "node:stream";
 import { onTestFinished } from "vitest";
 import { buildApp } from "../server/app.ts";
 import { openDatabase } from "../server/database.ts";
@@ -26,5 +27,28 @@ export async function startTestApp() {
     return app.inject({ method: "GET", url, headers: cookie ? { cookie } : {} });
   };
 
-  return { app, db, files, signIn, get };
+  const upload = async (
+    userId: string,
+    organisationId: string,
+    name: string,
+    content: Buffer | Readable,
+  ) =>
+    app.inject({
+      method: "POST",
+      url: `/api/orgs/${organisationId}/documents`,
+      query: { name },
+      headers: {
+        "content-type": "application/octet-stream",
+        cookie: String((await signIn(userId)).headers["set-cookie"]),
+      },
+      payload: content,
+    });
+
+  /** What the server keeps now, to show that a refused upload leaves nothing. */
+  const saved = () => ({
+    files: readdirSync(folder).length,
+    records: db.prepare("SELECT count(*) AS count FROM documents").get()?.count,
+  });
+
+  return { app, db, files, signIn, get, upload, saved };
 }
