@@ -13,6 +13,16 @@ pnpm start
 
 Open http://localhost:4000.
 
+## Try both roles
+
+Choose a user in the banner at the top of the page. It stands in for real sign-in.
+
+| User   | Organisation A | Organisation B |
+| ------ | -------------- | -------------- |
+| User A | Viewer         | no access      |
+| User B | no access      | Uploader       |
+| User C | Uploader       | Viewer         |
+
 ## Develop
 
 - `pnpm dev`: the server and the page, with live reload, at http://localhost:5173
